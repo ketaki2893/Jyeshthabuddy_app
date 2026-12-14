@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:file_picker/file_picker.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -161,8 +162,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
             }
           },
 
-
-
           onPageFinished: (String url) async {
             debugPrint('Page Finished: $url');
 
@@ -217,6 +216,31 @@ class _WebViewScreenState extends State<WebViewScreen> {
         ),
       )
       ..loadRequest(Uri.parse(initialUrl));
+
+    if (controller.platform is AndroidWebViewController) {
+      (controller.platform as AndroidWebViewController).setOnShowFileSelector(
+        (FileSelectorParams params) async {
+          try {
+            final result = await FilePicker.platform.pickFiles(
+              type: FileType.any,
+              allowMultiple: params.mode == FileSelectorMode.openMultiple,
+            );
+
+            if (result == null || result.files.isEmpty) {
+              return <String>[];
+            }
+
+            return result.files
+                .where((file) => file.path != null)
+                .map((file) => Uri.file(file.path!).toString())
+                .toList();
+          } catch (e) {
+            debugPrint('File selection error: $e');
+            return <String>[];
+          }
+        },
+      );
+    }
   }
 
   // Retry loading the page.
